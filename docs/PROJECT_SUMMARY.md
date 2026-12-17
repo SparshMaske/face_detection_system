@@ -13,7 +13,6 @@ visitor-monitoring-system/
 │   ├── models/                 # Database models (User, Staff, Visitor, Camera)
 │   ├── routes/                 # API endpoints (auth, dashboard, staff, visitors, reports, analytics, settings, camera)
 │   ├── services/               # Business logic (face recognition, visitor manager, report generator)
-│   ├── utils/                  # Utility functions
 │   ├── app.py                  # Main application
 │   ├── config.py               # Configuration
 │   └── requirements.txt        # Dependencies
@@ -43,7 +42,6 @@ visitor-monitoring-system/
 ├── setup.sh                    # Automated setup script
 ├── .env.example                # Environment template
 ├── .gitignore                  # Git ignore rules
-├── FILE_STRUCTURE.md           # Detailed file structure
 └── README.md                   # Project overview
 ```
 
@@ -209,7 +207,6 @@ See `docs/DEPLOYMENT.md` for detailed manual installation instructions.
 
 **Services** (Business Logic):
 18. `services/face_recognition.py` - Face detection & recognition
-19. `services/visitor_manager.py` - Visitor tracking logic
 20. `services/report_generator.py` - PDF report creation
 
 ### Frontend Files Created:
@@ -227,7 +224,6 @@ See `docs/DEPLOYMENT.md` for detailed manual installation instructions.
 28. `docker-compose.yml` - Multi-container orchestration
 
 ### Documentation Files:
-29. `FILE_STRUCTURE.md` - Detailed project structure
 30. `README.md` - Project overview
 31. `docs/DEPLOYMENT.md` - Comprehensive deployment guide (45+ pages)
 32. `docs/API.md` - Complete API documentation
@@ -385,7 +381,6 @@ Before deploying to production:
 
 - **Complete Deployment Guide:** `docs/DEPLOYMENT.md`
 - **API Documentation:** `docs/API.md`
-- **File Structure:** `FILE_STRUCTURE.md`
 - **InsightFace Docs:** https://github.com/deepinsight/insightface
 - **Flask Documentation:** https://flask.palletsprojects.com/
 - **React Documentation:** https://react.dev/

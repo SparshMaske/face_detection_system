@@ -3,7 +3,6 @@ from datetime import timedelta
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
-from flask_migrate import Migrate
 from flask_socketio import SocketIO
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -15,7 +14,6 @@ from config import Config
 from models import db
 
 # Initialize Extensions (Global scope)
-migrate = None
 jwt = None
 socketio = None
 limiter = None
@@ -70,7 +68,7 @@ def create_app(config_class=Config):
     Application Factory Pattern.
     Initializes Database, Blueprints, and Error Handlers.
     """
-    global migrate, jwt, socketio, limiter
+    global jwt, socketio, limiter
 
     app = Flask(__name__)
     app.config.from_object(config_class)
@@ -87,9 +85,6 @@ def create_app(config_class=Config):
 
     # Initialize Database (single shared instance from models)
     db.init_app(app)
-    
-    # Initialize Migrations (Handles database schema versioning)
-    migrate = Migrate(app, db)
     
     # Initialize JWT
     jwt = JWTManager(app)
@@ -193,9 +188,9 @@ def create_app(config_class=Config):
     @app.shell_context_processor
     def make_shell_context():
         from models.user import User
-        from models.staff import Staff, StaffImage
-        from models.visitor import Visitor, VisitorSession, VisitorImage
-        from models.camera import Camera, SystemSettings
+        from models.staff import Staff
+        from models.visitor import Visitor
+        from models.camera import Camera
         return {
             'db': db, 'User': User, 'Staff': Staff, 
             'Visitor': Visitor, 'Camera': Camera
