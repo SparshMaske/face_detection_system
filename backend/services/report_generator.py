@@ -23,11 +23,6 @@ except ModuleNotFoundError:
     REPORTLAB_AVAILABLE = False
 
 try:
-    from fpdf import FPDF
-except ModuleNotFoundError:
-    FPDF = None
-
-try:
     from openpyxl import Workbook
     from openpyxl.drawing.image import Image as XLImage
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -55,18 +50,9 @@ class ReportGenerator:
                 continue
 
     @staticmethod
-    def _safe_text(value):
-        if value is None:
-            return ''
-        text = str(value)
-        return text.encode('latin-1', 'replace').decode('latin-1')
-
-    @staticmethod
     def _ensure_pdf_backend():
-        if REPORTLAB_AVAILABLE:
-            return
-        if FPDF is None:
-            raise ModuleNotFoundError('No PDF backend installed (reportlab/fpdf)')
+        if not REPORTLAB_AVAILABLE:
+            raise ModuleNotFoundError('reportlab')
 
     @staticmethod
     def _ensure_excel_backend():
@@ -581,54 +567,6 @@ class ReportGenerator:
                 return fallback
         return None
 
-    def _build_summary_with_reportlab(self, filepath, title_text, subtitle_text, rows):
-        doc = SimpleDocTemplate(filepath, pagesize=A4)
-        elements = []
-        styles = getSampleStyleSheet()
-
-        elements.append(Paragraph(title_text, styles['Title']))
-        elements.append(Paragraph(subtitle_text, styles['Normal']))
-        elements.append(Spacer(1, 12))
-
-        table = Table(rows)
-        table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
-            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 12),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
-            ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
-            ('GRID', (0, 0), (-1, -1), 0.75, colors.black),
-        ]))
-        elements.append(table)
-        doc.build(elements)
-
-    def _build_summary_with_fpdf(self, filepath, title_text, subtitle_text, rows):
-        pdf = FPDF()
-        pdf.set_auto_page_break(auto=True, margin=12)
-        pdf.add_page()
-        pdf.set_font('Arial', 'B', 16)
-        pdf.cell(0, 10, self._safe_text(title_text), ln=1)
-        pdf.set_font('Arial', '', 11)
-        pdf.cell(0, 8, self._safe_text(subtitle_text), ln=1)
-        pdf.ln(3)
-
-        col_count = max(1, len(rows[0]) if rows else 1)
-        usable_width = 190
-        col_width = usable_width / col_count
-
-        for row_idx, row in enumerate(rows):
-            if row_idx == 0:
-                pdf.set_font('Arial', 'B', 10)
-            else:
-                pdf.set_font('Arial', '', 10)
-            for cell in row:
-                pdf.cell(col_width, 8, self._safe_text(cell), border=1, ln=0)
-            pdf.ln(8)
-
-        pdf.output(filepath)
-
     def _build_event_visitors_with_reportlab(self, filepath, title_text, subtitle_text, visitors_payload, management_payload):
         doc = SimpleDocTemplate(filepath, pagesize=A4, leftMargin=16, rightMargin=16, topMargin=18, bottomMargin=18)
         styles = getSampleStyleSheet()
@@ -737,123 +675,6 @@ class ReportGenerator:
 
         doc.build(elements)
 
-    def _build_event_visitors_with_fpdf(self, filepath, title_text, subtitle_text, visitors_payload, management_payload):
-        pdf = FPDF()
-        pdf.set_auto_page_break(auto=False)
-
-        pdf.add_page()
-        pdf.set_font('Arial', 'B', 16)
-        pdf.cell(0, 10, self._safe_text(title_text), ln=1)
-
-        pdf.set_font('Arial', 'B', 12)
-        pdf.cell(0, 7, 'Visitor Summary', ln=1)
-        pdf.set_font('Arial', '', 8)
-        pdf.multi_cell(0, 4, self._safe_text(subtitle_text))
-        pdf.ln(1)
-
-        def _compact_datetime(value):
-            text = str(value or '').strip()
-            if not text or text == '-':
-                return '-'
-            return self._format_datetime_12h(text) or text[:16]
-
-        if not visitors_payload:
-            pdf.set_font('Arial', '', 10)
-            pdf.cell(0, 8, 'No visitors found in selected window.', ln=1)
-        else:
-            card_w = 45
-            card_h = 58
-            card_gap_x = 4
-            card_gap_y = 3
-            left_margin = 8
-            top_offset = max(24, int(pdf.get_y()) + 2)
-
-            for idx, visitor_item in enumerate(visitors_payload):
-                slot = idx % 16
-                if slot == 0 and idx > 0:
-                    pdf.add_page()
-                    pdf.set_font('Arial', 'B', 12)
-                    pdf.cell(0, 7, 'Visitor Summary', ln=1)
-                    pdf.set_font('Arial', '', 8)
-                    pdf.multi_cell(0, 4, self._safe_text(subtitle_text))
-                    pdf.ln(1)
-                    top_offset = max(24, int(pdf.get_y()) + 2)
-
-                row = slot // 4
-                col = slot % 4
-                card_x = left_margin + (col * (card_w + card_gap_x))
-                card_y = top_offset + (row * (card_h + card_gap_y))
-
-                pdf.set_draw_color(108, 117, 125)
-                pdf.rect(card_x, card_y, card_w, card_h)
-
-                pdf.set_xy(card_x + 2, card_y + 2)
-                pdf.set_font('Arial', 'B', 8)
-                pdf.cell(card_w - 4, 4, self._safe_text(visitor_item['visitor_id']), ln=1)
-
-                image_path = visitor_item.get('snapshot_path')
-                if image_path and os.path.exists(image_path):
-                    try:
-                        image_w = 24
-                        image_h = 26
-                        image_x = card_x + (card_w - image_w) / 2
-                        image_y = card_y + 8
-                        pdf.image(image_path, x=image_x, y=image_y, w=image_w, h=image_h)
-                    except Exception:
-                        pdf.set_xy(card_x + 2, card_y + 18)
-                        pdf.set_font('Arial', 'I', 6)
-                        pdf.cell(card_w - 4, 3, 'No snap', ln=1)
-                else:
-                    pdf.set_xy(card_x + 2, card_y + 18)
-                    pdf.set_font('Arial', 'I', 6)
-                    pdf.cell(card_w - 4, 3, 'No snap', ln=1)
-
-                details = [
-                    f"In: {_compact_datetime(visitor_item.get('first_in'))}",
-                    f"Out: {_compact_datetime(visitor_item.get('last_out'))}",
-                    f"Duration: {visitor_item['duration']}",
-                ]
-                pdf.set_font('Arial', '', 5.8)
-                text_y = card_y + 35
-                for line in details:
-                    pdf.set_xy(card_x + 2, text_y)
-                    pdf.multi_cell(card_w - 4, 3.0, self._safe_text(line))
-                    text_y = pdf.get_y()
-
-        pdf.add_page()
-        pdf.set_font('Arial', 'B', 12)
-        pdf.cell(0, 7, 'Management', ln=1)
-        pdf.set_font('Arial', 'B', 8)
-        headers = ['Staff ID', 'Name', 'Department', 'Position', 'Status']
-        widths = [26, 48, 42, 42, 26]
-        for idx, header in enumerate(headers):
-            pdf.cell(widths[idx], 6, self._safe_text(header), border=1)
-        pdf.ln(6)
-        pdf.set_font('Arial', '', 8)
-        if management_payload:
-            for row in management_payload:
-                values = [
-                    row.get('staff_id', ''),
-                    row.get('name', ''),
-                    row.get('department', '-'),
-                    row.get('position', '-'),
-                    row.get('status', ''),
-                ]
-                for idx, value in enumerate(values):
-                    pdf.cell(widths[idx], 6, self._safe_text(value), border=1)
-                pdf.ln(6)
-                if pdf.get_y() > 260:
-                    pdf.add_page()
-                    pdf.set_font('Arial', 'B', 8)
-                    for idx, header in enumerate(headers):
-                        pdf.cell(widths[idx], 6, self._safe_text(header), border=1)
-                    pdf.ln(6)
-                    pdf.set_font('Arial', '', 8)
-        else:
-            pdf.cell(0, 6, 'No staff data available for this event window.', ln=1)
-
-        pdf.output(filepath)
-
     def _build_visitor_with_reportlab(
         self,
         filepath,
@@ -892,42 +713,6 @@ class ReportGenerator:
         if visitor_image_path and os.path.exists(visitor_image_path):
             elements.append(Image(visitor_image_path, width=180, height=230))
         doc.build(elements)
-
-    def _build_visitor_with_fpdf(
-        self,
-        filepath,
-        visitor_code,
-        first_in,
-        last_out,
-        duration_text,
-        capture_date_text,
-        visitor_image_path,
-    ):
-        pdf = FPDF()
-        pdf.set_auto_page_break(auto=True, margin=12)
-        pdf.add_page()
-        pdf.set_font('Arial', 'B', 16)
-        pdf.cell(0, 10, self._safe_text(f"Visitor ID: {visitor_code}"), ln=1)
-
-        pdf.set_font('Arial', 'B', 10)
-        summary_rows = [
-            ('Date', capture_date_text),
-            ('First In Time', self._format_datetime_12h(first_in)),
-            ('Last Out Time', self._format_datetime_12h(last_out)),
-            ('Total Duration', duration_text),
-        ]
-        for key, value in summary_rows:
-            pdf.cell(45, 8, self._safe_text(key), border=1)
-            pdf.cell(130, 8, self._safe_text(value), border=1, ln=1)
-
-        if visitor_image_path and os.path.exists(visitor_image_path):
-            pdf.ln(8)
-            try:
-                pdf.image(visitor_image_path, w=62)
-            except Exception:
-                pass
-
-        pdf.output(filepath)
 
     def _collect_event_visitors_payload(self, start_dt, end_dt):
         sessions = VisitorSession.query.filter(
@@ -1428,16 +1213,7 @@ class ReportGenerator:
             visitor_count=len(visitors_payload),
         )
 
-        if REPORTLAB_AVAILABLE:
-            self._build_event_visitors_with_reportlab(
-                filepath,
-                title_text,
-                subtitle_text,
-                visitors_payload,
-                management_payload,
-            )
-        else:
-            self._build_event_visitors_with_fpdf(
+        self._build_event_visitors_with_reportlab(
                 filepath,
                 title_text,
                 subtitle_text,
@@ -1549,18 +1325,7 @@ class ReportGenerator:
         filename = f"{visitor.visitor_id}_report.pdf"
         filepath = os.path.join(self.visitor_reports_dir, filename)
 
-        if REPORTLAB_AVAILABLE:
-            self._build_visitor_with_reportlab(
-                filepath,
-                visitor.visitor_id,
-                first_in,
-                last_out,
-                duration_text,
-                capture_date_text,
-                visitor_image_path,
-            )
-        else:
-            self._build_visitor_with_fpdf(
+        self._build_visitor_with_reportlab(
                 filepath,
                 visitor.visitor_id,
                 first_in,

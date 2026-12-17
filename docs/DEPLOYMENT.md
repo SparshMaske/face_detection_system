@@ -315,8 +315,8 @@ Frontend will run on `http://localhost:3000` or `http://localhost:5173`
 ```bash
 cd backend
 source venv/bin/activate
-pip install gunicorn
-gunicorn -w 4 -b 0.0.0.0:5000 app:app
+# gunicorn is already in requirements.txt. Keep 1 worker: camera/event state lives in memory.
+gunicorn -k gthread --threads 8 -w 1 -b 0.0.0.0:5000 app:app
 ```
 
 #### Build Frontend
@@ -392,7 +392,7 @@ Type=simple
 User=www-data
 WorkingDirectory=/path/to/visitor-monitoring-system/backend
 Environment="PATH=/path/to/visitor-monitoring-system/backend/venv/bin"
-ExecStart=/path/to/visitor-monitoring-system/backend/venv/bin/gunicorn -w 4 -b 0.0.0.0:5000 app:app
+ExecStart=/path/to/visitor-monitoring-system/backend/venv/bin/gunicorn -k gthread --threads 8 -w 1 -b 0.0.0.0:5000 app:app
 Restart=always
 
 [Install]

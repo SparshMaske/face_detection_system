@@ -8,7 +8,7 @@ A comprehensive AI-powered visitor monitoring system with face recognition, real
 - **Staff Exclusion**: Automatically exclude registered staff from visitor logs
 - **Live Monitoring**: Real-time camera feeds with face detection overlays
 - **Session Tracking**: Accurate entry/exit time logging with duration tracking
-- **Comprehensive Reports**: PDF reports with visitor thumbnails and timestamps
+- **Comprehensive Reports**: PDF and Excel reports with visitor thumbnails and timestamps
 - **Analytics Dashboard**: Visualize visitor trends, peak hours, and footfall data
 - **Multi-camera Support**: Manage multiple camera feeds simultaneously
 - **Role-based Access**: Admin and viewer roles with appropriate permissions
@@ -27,17 +27,17 @@ A comprehensive AI-powered visitor monitoring system with face recognition, real
 - SocketIO (Real-time updates)
 
 ### Frontend
-- React 18
+- React 19
 - React Router
 - Axios (HTTP client)
 - Recharts (Data visualization)
-- Tailwind CSS (Styling)
-- Socket.IO Client (Real-time)
+- Plain CSS with light/dark themes
+- Polling for live updates
 
 ## Installation
 
 ### Prerequisites
-- Python 3.8+
+- Python 3.9+ (Docker image uses 3.11)
 - Node.js 16+
 - PostgreSQL 12+
 - Webcam or RTSP camera
@@ -54,9 +54,7 @@ pip install -r requirements.txt
 createdb visitor_monitoring
 psql visitor_monitoring < ../database/schema.sql
 
-# Configure environment
-cp .env.example .env
-# Edit .env with your settings
+# Configure environment: create backend/.env (see Configuration below)
 
 # Run backend
 python app.py
@@ -122,7 +120,14 @@ Detailed steps:
 
 ## Project Structure
 
-See [FILE_STRUCTURE.md](FILE_STRUCTURE.md) for detailed project organization.
+```
+backend/          Flask API: routes/, services/ (face recognition, reports, LED), models/
+frontend-stable/  React dashboard
+database/         schema.sql + seed.sql
+docker/           Dockerfiles + nginx config
+raspberry_pi/     Offline access-point deployment scripts
+docs/             API, deployment and project docs
+```
 
 ## License
 
